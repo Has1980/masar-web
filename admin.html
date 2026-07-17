@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Masar — Control Panel</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy-deep:#0e2642; --navy:#14345e; --orange:#f5821f; --orange-deep:#d96c10;
+    --paper:#f4f5f7; --white:#ffffff; --ink:#16233a; --steel:#5b6b81;
+    --line:#e3e6ea; --danger:#d64545; --ok:#2f9e58;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    font-family:'IBM Plex Sans',sans-serif;background:var(--paper);color:var(--ink);
+    font-size:14.5px;line-height:1.55;
+  }
+  h1,h2,h3{font-family:'Space Grotesk',sans-serif;color:var(--navy-deep);}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  input,textarea,select{
+    font-family:'IBM Plex Sans',sans-serif;font-size:14px;
+    border:1px solid var(--line);border-radius:6px;padding:9px 11px;
+    width:100%;background:var(--white);color:var(--ink);
+  }
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--orange);outline-offset:1px;border-color:var(--orange);}
+  textarea{resize:vertical;min-height:70px;}
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--steel);margin-bottom:6px;letter-spacing:.02em;}
+  button{font-family:'IBM Plex Sans',sans-serif;cursor:pointer;border:none;}
+
+  #loginScreen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--navy-deep);}
+  .login-card{background:var(--white);padding:44px 40px;border-radius:14px;width:100%;max-width:380px;box-shadow:0 30px 60px rgba(0,0,0,0.3);}
+  .login-card img{height:34px;margin-bottom:22px;}
+  .login-card h2{font-size:20px;margin-bottom:6px;}
+  .login-card p{color:var(--steel);font-size:13.5px;margin-bottom:22px;}
+  .login-card input{margin-bottom:14px;}
+  .login-btn{width:100%;padding:12px;background:var(--orange);color:#fff;font-weight:600;border-radius:8px;font-size:14px;letter-spacing:.02em;transition:background .2s;}
+  .login-btn:hover{background:var(--orange-deep);}
+  .login-error{color:var(--danger);font-size:13px;margin-top:12px;display:none;}
+
+  #dashboard{display:none;min-height:100vh;}
+  .topbar{
+    position:fixed;top:0;left:0;right:0;height:60px;z-index:50;background:var(--white);border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;padding:0 20px;
+  }
+  .topbar .brand{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk',sans-serif;font-weight:600;color:var(--navy-deep);}
+  .topbar .brand img{height:22px;}
+  .topbar-actions{display:flex;align-items:center;gap:12px;}
+  .status-text{font-size:12.5px;color:var(--steel);}
+  .status-text.dirty{color:var(--orange-deep);}
+  .status-text.saved{color:var(--ok);}
+  .btn{padding:9px 16px;border-radius:7px;font-size:13px;font-weight:600;letter-spacing:.01em;display:inline-flex;align-items:center;gap:6px;}
+  .btn-primary{background:var(--orange);color:#fff;}
+  .btn-primary:hover{background:var(--orange-deep);}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed;}
+  .btn-ghost{background:transparent;color:var(--steel);border:1px solid var(--line);}
+  .btn-ghost:hover{background:var(--paper);}
+  .btn-outline{background:var(--white);color:var(--navy);border:1px solid var(--line);}
+  .btn-outline:hover{border-color:var(--navy);}
+  .btn-danger-outline{background:var(--white);color:var(--danger);border:1px solid #f3c9c9;font-size:12px;padding:6px 10px;border-radius:6px;}
+  .btn-danger-outline:hover{background:#fdf1f1;}
+  .btn-add{background:var(--navy-deep);color:#fff;font-size:12.5px;padding:8px 14px;border-radius:6px;}
+  .btn-add:hover{background:var(--navy);}
+
+  .shell{display:flex;padding-top:60px;min-height:100vh;}
+  .sidebar{width:230px;flex-shrink:0;background:var(--white);border-right:1px solid var(--line);padding:18px 10px;position:fixed;top:60px;bottom:0;left:0;overflow-y:auto;}
+  .sidebar button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:7px;font-size:13.5px;color:var(--navy);background:transparent;margin-bottom:2px;}
+  .sidebar button:hover{background:var(--paper);}
+  .sidebar button.active{background:rgba(245,130,31,0.14);color:var(--orange-deep);font-weight:600;}
+
+  .main{margin-left:230px;flex:1;padding:32px 40px 100px;max-width:920px;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+  .panel-head{margin-bottom:24px;}
+  .panel-head h1{font-size:22px;margin-bottom:4px;}
+  .panel-head p{color:var(--steel);font-size:13.5px;}
+
+  .card{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:22px;margin-bottom:16px;}
+  .card h3{font-size:14px;margin-bottom:14px;}
+  .field{margin-bottom:16px;}
+  .field:last-child{margin-bottom:0;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+
+  .lang-tabs{display:flex;gap:8px;margin-bottom:16px;}
+  .lang-tabs button{padding:8px 18px;border-radius:20px;font-size:13px;font-weight:600;background:var(--white);border:1px solid var(--line);color:var(--steel);}
+  .lang-tabs button.active{background:var(--navy-deep);color:#fff;border-color:var(--navy-deep);}
+
+  .array-item{border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:10px;background:var(--paper);}
+  .array-item input{flex:1;}
+  .array-list{margin-bottom:10px;}
+
+  .repeat-card{border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px;background:var(--paper);}
+  .repeat-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .repeat-card-head h3{font-size:15px;}
+
+  .img-field{display:flex;align-items:center;gap:14px;}
+  .img-thumb{width:76px;height:76px;border-radius:8px;object-fit:cover;border:1px solid var(--line);background:var(--white);flex-shrink:0;}
+  .img-thumb.logo-thumb{object-fit:contain;padding:8px;}
+  .img-upload-btn{position:relative;overflow:hidden;display:inline-block;}
+  .img-upload-btn input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;}
+
+  .partner-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:12px;}
+  .partner-thumb-wrap{border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--white);display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;}
+  .partner-thumb-wrap img{width:100%;height:56px;object-fit:contain;}
+  .partner-remove{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:var(--danger);color:white;font-size:12px;display:flex;align-items:center;justify-content:center;}
+
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--navy-deep);color:white;padding:14px 20px;border-radius:8px;font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,0.25);display:none;z-index:200;max-width:340px;}
+  .toast.show{display:block;}
+  .toast.error{background:var(--danger);}
+  .toast.success{background:var(--ok);}
+
+  .hint{font-size:12px;color:var(--steel);margin-top:6px;}
+  .remove-x{width:26px;height:26px;border-radius:6px;background:var(--white);border:1px solid var(--line);color:var(--danger);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+  .remove-x:hover{background:#fdf1f1;}
+  .icon-preview{width:44px;height:44px;flex-shrink:0;}
+
+  @media(max-width:900px){
+    .sidebar{display:none;}
+    .main{margin-left:0;padding:24px 18px 100px;}
+    .row2{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <img src="assets/images/logo.png" alt="Masar Business Advanced" onerror="this.style.display='none'">
+    <h2>Control Panel</h2>
+    <p>Sign in to edit the Masar Business Advanced website.</p>
+    <label for="pw">Password</label>
+    <input type="password" id="pw" placeholder="••••••••">
+    <button class="login-btn" id="loginBtn">Unlock Dashboard</button>
+    <div class="login-error" id="loginError"></div>
+  </div>
+</div>
+
+<div id="dashboard">
+  <div class="topbar">
+    <div class="brand"><img src="assets/images/logo.png" onerror="this.style.display='none'">Control Panel</div>
+    <div class="topbar-actions">
+      <span class="status-text" id="statusText">All changes saved</span>
+      <a href="index.html" target="_blank" class="btn btn-outline">View Live Site</a>
+      <button class="btn btn-primary" id="saveBtn">Save Changes</button>
+      <button class="btn btn-ghost" id="logoutBtn">Log Out</button>
+    </div>
+  </div>
+
+  <div class="shell">
+    <div class="sidebar" id="sidebar">
+      <button data-panel="general" class="active">General &amp; Logos</button>
+      <button data-panel="images">Homepage Images</button>
+      <button data-panel="contact">Contact &amp; Social</button>
+      <button data-panel="stats">Stats Numbers</button>
+      <button data-panel="text-ar">Text — Arabic</button>
+      <button data-panel="text-en">Text — English</button>
+      <button data-panel="services">Services</button>
+      <button data-panel="why">Why Choose Us</button>
+      <button data-panel="projects">Projects</button>
+      <button data-panel="news">News</button>
+      <button data-panel="partners">Partners</button>
+    </div>
+
+    <div class="main">
+
+      <div class="panel active" id="panel-general">
+        <div class="panel-head"><h1>General &amp; Logos</h1><p>Site-wide logo settings.</p></div>
+        <div class="card">
+          <div class="field">
+            <label>Main logo (header, light background)</label>
+            <div class="img-field">
+              <img class="img-thumb logo-thumb" id="thumb-IMAGES.logo">
+              <label class="img-upload-btn btn btn-outline">Upload New Logo<input type="file" accept="image/*" data-imgpath="IMAGES.logo"></label>
+            </div>
+          </div>
+          <div class="field">
+            <label>Footer logo (dark background — use a white/light version if you have one)</label>
+            <div class="img-field">
+              <img class="img-thumb logo-thumb" id="thumb-IMAGES.logoWhite" style="background:var(--navy-deep);">
+              <label class="img-upload-btn btn btn-outline">Upload New Logo<input type="file" accept="image/*" data-imgpath="IMAGES.logoWhite"></label>
+            </div>
+            <div class="hint">If left as the default logo, it may look less clear on the dark footer background — a white/transparent version looks best here.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-images">
+        <div class="panel-head"><h1>Homepage Images</h1><p>Hero banner and "Why Choose Us" background photo.</p></div>
+        <div class="card">
+          <div class="field">
+            <label>Hero banner image</label>
+            <div class="img-field">
+              <img class="img-thumb" id="thumb-IMAGES.hero">
+              <label class="img-upload-btn btn btn-outline">Upload New Image<input type="file" accept="image/*" data-imgpath="IMAGES.hero"></label>
+            </div>
+          </div>
+          <div class="field">
+            <label>"Why Choose Us" background image</label>
+            <div class="img-field">
+              <img class="img-thumb" id="thumb-IMAGES.about">
+              <label class="img-upload-btn btn btn-outline">Upload New Image<input type="file" accept="image/*" data-imgpath="IMAGES.about"></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-contact">
+        <div class="panel-head"><h1>Contact &amp; Social</h1><p>Phone, WhatsApp, email and social links — used across the whole site.</p></div>
+        <div class="card">
+          <div class="row2">
+            <div class="field"><label>Phone number (shown on site)</label><input data-path="CONTACT.phone" placeholder="+966 5X XXX XXXX"></div>
+            <div class="field"><label>WhatsApp number (digits only, with country code)</label><input data-path="CONTACT.whatsapp" placeholder="9665XXXXXXXX"></div>
+          </div>
+          <div class="hint" style="margin-top:-8px;margin-bottom:16px;">WhatsApp powers the floating chat button automatically. Leave empty to hide it.</div>
+          <div class="field"><label>Email</label><input data-path="CONTACT.email"></div>
+        </div>
+        <div class="card">
+          <h3>Social links (leave empty to hide the icon)</h3>
+          <div class="field"><label>LinkedIn URL</label><input data-path="SOCIALS.linkedin" placeholder="https://linkedin.com/company/yourcompany"></div>
+          <div class="field"><label>X / Twitter URL</label><input data-path="SOCIALS.twitter" placeholder="https://x.com/yourcompany"></div>
+          <div class="field"><label>Instagram URL</label><input data-path="SOCIALS.instagram" placeholder="https://instagram.com/yourcompany"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-stats">
+        <div class="panel-head"><h1>Stats Numbers</h1><p>The 4 numbers shown under the hero banner. Their labels are edited in the Text tabs.</p></div>
+        <div class="card" id="statsCard"></div>
+      </div>
+
+      <div class="panel" id="panel-text-ar">
+        <div class="panel-head"><h1>Text — Arabic</h1><p>All Arabic site text, grouped by section.</p></div>
+        <div id="textArContainer"></div>
+      </div>
+
+      <div class="panel" id="panel-text-en">
+        <div class="panel-head"><h1>Text — English</h1><p>All English site text, grouped by section.</p></div>
+        <div id="textEnContainer"></div>
+      </div>
+
+      <div class="panel" id="panel-services">
+        <div class="panel-head"><h1>Services</h1><p>The 6 service cards. Icons are fixed in this version — contact for icon changes.</p></div>
+        <div id="servicesList"></div>
+      </div>
+
+      <div class="panel" id="panel-why">
+        <div class="panel-head"><h1>Why Choose Us</h1><p>The checklist shown in the "Why Choose Us" section.</p></div>
+        <div class="card">
+          <label>Points (Arabic / English)</label>
+          <div class="array-list" id="list-why"></div>
+        </div>
+      </div>
+
+      <div class="panel" id="panel-projects">
+        <div class="panel-head"><h1>Projects</h1><p>The 5 project cards shown in the carousel.</p></div>
+        <div id="projectsList"></div>
+      </div>
+
+      <div class="panel" id="panel-news">
+        <div class="panel-head"><h1>News</h1><p>The 3 news items shown in the news panel.</p></div>
+        <div id="newsList"></div>
+      </div>
+
+      <div class="panel" id="panel-partners">
+        <div class="panel-head"><h1>Partners</h1><p>Partner &amp; client logos.</p></div>
+        <div class="card">
+          <div class="partner-grid" id="partnerGrid"></div>
+          <label class="img-upload-btn btn btn-add" style="margin-top:14px;">+ Add Logo<input type="file" accept="image/*" id="addPartnerInput"></label>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  const API_CONFIG = "/api/config";
+  const API_AUTH = "/api/auth";
+  const API_UPLOAD = "/api/upload";
+
+  let state = null;
+  let savedSnapshot = null;
+  let token = sessionStorage.getItem("masar_admin_token") || null;
+  let activeTextLang = "ar";
+
+  const $ = (sel, root=document) => root.querySelector(sel);
+  const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+  function getPath(obj, path){ return path.split('.').reduce((o,k) => (o == null ? undefined : o[k]), obj); }
+  function setPath(obj, path, value){
+    const keys = path.split('.');
+    let cur = obj;
+    for(let i=0;i<keys.length-1;i++){ if(cur[keys[i]] == null) cur[keys[i]] = {}; cur = cur[keys[i]]; }
+    cur[keys[keys.length-1]] = value;
+  }
+  function escapeHtml(str){ const d = document.createElement('div'); d.textContent = str == null ? '' : String(str); return d.innerHTML; }
+  function escapeAttr(str){ return escapeHtml(str).replace(/"/g,'&quot;'); }
+
+  function showToast(msg, type){
+    const t = $('#toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (type ? ' ' + type : '');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove('show'), 3800);
+  }
+  function markDirty(){ const s = $('#statusText'); s.textContent = 'Unsaved changes'; s.className = 'status-text dirty'; }
+  function markSaved(){ const s = $('#statusText'); s.textContent = 'All changes saved'; s.className = 'status-text saved'; }
+
+  /* ---------------- auth ---------------- */
+  async function login(password){
+    const res = await fetch(API_AUTH, { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({password}) });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || 'Login failed.');
+    token = data.token;
+    sessionStorage.setItem('masar_admin_token', token);
+  }
+  $('#loginBtn').addEventListener('click', doLogin);
+  $('#pw').addEventListener('keydown', e => { if(e.key === 'Enter') doLogin(); });
+  async function doLogin(){
+    const pw = $('#pw').value;
+    const errEl = $('#loginError');
+    errEl.style.display = 'none';
+    if(!pw){ errEl.textContent = 'Please enter a password.'; errEl.style.display='block'; return; }
+    try{ await login(pw); await boot(); }
+    catch(e){ errEl.textContent = e.message; errEl.style.display = 'block'; }
+  }
+  $('#logoutBtn').addEventListener('click', () => {
+    sessionStorage.removeItem('masar_admin_token'); token = null; location.reload();
+  });
+
+  /* ---------------- load / save ---------------- */
+  async function loadConfig(){
+    const res = await fetch(API_CONFIG, {cache:'no-store'});
+    if(!res.ok) throw new Error('Could not load site content.');
+    return res.json();
+  }
+  async function saveConfig(){
+    const btn = $('#saveBtn');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try{
+      const res = await fetch(API_CONFIG, {
+        method:'POST',
+        headers:{'content-type':'application/json', 'Authorization':'Bearer ' + token},
+        body: JSON.stringify(state)
+      });
+      const data = await res.json();
+      if(!res.ok) throw new Error(data.error || 'Save failed.');
+      savedSnapshot = JSON.stringify(state);
+      markSaved();
+      showToast('Changes published to the live site.', 'success');
+    }catch(e){ showToast(e.message, 'error'); }
+    finally{ btn.disabled = false; btn.textContent = 'Save Changes'; }
+  }
+  $('#saveBtn').addEventListener('click', saveConfig);
+
+  /* ---------------- image upload ---------------- */
+  function fileToBase64(file){
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result.split(',')[1]);
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+  async function uploadImage(file){
+    if(file.size > 4*1024*1024) throw new Error('Image is too large. Please use a file under 4MB.');
+    const dataBase64 = await fileToBase64(file);
+    const res = await fetch(API_UPLOAD, {
+      method:'POST',
+      headers:{'content-type':'application/json', 'Authorization':'Bearer ' + token},
+      body: JSON.stringify({dataBase64, contentType: file.type})
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || 'Upload failed.');
+    return data.url;
+  }
+
+  function bindScalarInputs(root){
+    $$('[data-path]', root).forEach(el => {
+      if(el.dataset.bound) return;
+      el.dataset.bound = '1';
+      const val = getPath(state, el.dataset.path);
+      el.value = val == null ? '' : val;
+      el.addEventListener('input', () => { setPath(state, el.dataset.path, el.value); markDirty(); });
+    });
+  }
+  function bindImageInputs(root){
+    $$('[data-imgpath]', root).forEach(el => {
+      if(el.dataset.bound) return;
+      el.dataset.bound = '1';
+      const path = el.dataset.imgpath;
+      updateThumb(path);
+      el.addEventListener('change', async () => {
+        const file = el.files[0];
+        if(!file) return;
+        try{
+          showToast('Uploading image…');
+          const url = await uploadImage(file);
+          setPath(state, path, url);
+          updateThumb(path);
+          markDirty();
+          showToast('Image uploaded. Click Save Changes to publish.', 'success');
+        }catch(e){ showToast(e.message, 'error'); }
+        el.value = '';
+      });
+    });
+  }
+  function updateThumb(path){
+    const thumb = document.getElementById('thumb-' + path);
+    if(thumb) thumb.src = getPath(state, path) || '';
+  }
+
+  /* ---------------- stats ---------------- */
+  function renderStats(){
+    const card = document.getElementById('statsCard');
+    const stats = state.STATS || [];
+    const labelNames = { 'stats.staff':'Specialized Staff', 'stats.projects':'Completed Projects', 'stats.years':'Years of Experience', 'stats.partners':'Clients & Partners' };
+    card.innerHTML = stats.map((s,i) => `
+      <div class="field">
+        <label>${escapeHtml(labelNames[s.labelKey] || s.labelKey)}</label>
+        <input data-stat-index="${i}" value="${escapeAttr(s.value)}" placeholder="e.g. +250">
+      </div>`).join('');
+    $$('[data-stat-index]', card).forEach(input => {
+      input.addEventListener('input', () => {
+        state.STATS[+input.dataset.statIndex].value = input.value;
+        markDirty();
+      });
+    });
+  }
+
+  /* ---------------- text (CONTENT.ar / CONTENT.en) ---------------- */
+  const TEXT_GROUPS = [
+    { title: 'Top Bar & Brand', keys: ['topbar.phone','brand.name','brand.tagline'] },
+    { title: 'Navigation Menu', keys: ['nav.home','nav.services','nav.about','nav.projects','nav.jobs','nav.news','nav.contact','nav.quote'] },
+    { title: 'Hero Banner', keys: ['hero.eyebrow','hero.desc','hero.cta1','hero.cta2'] },
+    { title: 'Stats Labels', keys: ['stats.staff','stats.projects','stats.years','stats.partners'] },
+    { title: 'Services Section', keys: ['services.eyebrow','services.title','services.desc'] },
+    { title: 'Why Choose Us Section', keys: ['why.eyebrow','why.title','why.desc','why.cta'] },
+    { title: 'Projects Section', keys: ['projects.eyebrow','projects.title','projects.viewall'] },
+    { title: 'Partners Section', keys: ['partners.eyebrow','partners.title'] },
+    { title: 'Jobs Section', keys: ['jobs.title','jobs.more'] },
+    { title: 'News Section', keys: ['news.title','news.more'] },
+    { title: 'CTA Banner', keys: ['cta.title','cta.desc','cta.btn'] },
+    { title: 'Footer', keys: ['footer.about','footer.links','footer.services','footer.contact','footer.address','footer.rights'] }
+  ];
+  const LONG_KEYS = new Set(['hero.desc','services.desc','why.desc','cta.desc','footer.about']);
+
+  function renderTextLang(lang){
+    const container = document.getElementById(lang === 'ar' ? 'textArContainer' : 'textEnContainer');
+    container.innerHTML = TEXT_GROUPS.map(group => `
+      <div class="card">
+        <h3>${escapeHtml(group.title)}</h3>
+        ${group.keys.map(key => `
+          <div class="field">
+            <label>${escapeHtml(key)}</label>
+            ${LONG_KEYS.has(key)
+              ? `<textarea data-content-lang="${lang}" data-content-key="${key}">${escapeHtml(state.CONTENT[lang][key])}</textarea>`
+              : `<input data-content-lang="${lang}" data-content-key="${key}" value="${escapeAttr(state.CONTENT[lang][key])}">`
+            }
+          </div>`).join('')}
+      </div>`).join('');
+
+    $$('[data-content-key]', container).forEach(el => {
+      el.addEventListener('input', () => {
+        state.CONTENT[el.dataset.contentLang][el.dataset.contentKey] = el.value;
+        markDirty();
+      });
+    });
+  }
+
+  /* ---------------- services ---------------- */
+  function renderServices(){
+    const container = document.getElementById('servicesList');
+    const services = state.SERVICES || [];
+    container.innerHTML = services.map((s,i) => `
+      <div class="repeat-card">
+        <div class="repeat-card-head">
+          <h3>Service ${i+1}</h3>
+          <div class="icon-preview">${s.icon || ''}</div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Title (Arabic)</label><input data-svc-field="ar.t" data-svc-index="${i}" value="${escapeAttr(s.ar.t)}"></div>
+          <div class="field"><label>Title (English)</label><input data-svc-field="en.t" data-svc-index="${i}" value="${escapeAttr(s.en.t)}"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Description (Arabic)</label><textarea data-svc-field="ar.d" data-svc-index="${i}">${escapeHtml(s.ar.d)}</textarea></div>
+          <div class="field"><label>Description (English)</label><textarea data-svc-field="en.d" data-svc-index="${i}">${escapeHtml(s.en.d)}</textarea></div>
+        </div>
+      </div>`).join('');
+
+    $$('[data-svc-field]', container).forEach(el => {
+      el.addEventListener('input', () => {
+        const idx = +el.dataset.svcIndex, [lang, field] = el.dataset.svcField.split('.');
+        state.SERVICES[idx][lang][field] = el.value;
+        markDirty();
+      });
+    });
+  }
+
+  /* ---------------- why us (bilingual array) ---------------- */
+  function renderWhy(){
+    const container = document.getElementById('list-why');
+    const items = state.WHY || [];
+    container.innerHTML = items.map((w,i) => `
+      <div class="array-item">
+        <input placeholder="Arabic" data-why-field="ar" data-why-index="${i}" value="${escapeAttr(w.ar)}">
+        <input placeholder="English" data-why-field="en" data-why-index="${i}" value="${escapeAttr(w.en)}">
+        <button class="remove-x" data-why-remove="${i}">✕</button>
+      </div>`).join('') + `<button class="btn btn-add" id="addWhyBtn">+ Add Point</button>`;
+
+    $$('[data-why-field]', container).forEach(el => {
+      el.addEventListener('input', () => {
+        state.WHY[+el.dataset.whyIndex][el.dataset.whyField] = el.value;
+        markDirty();
+      });
+    });
+    $$('[data-why-remove]', container).forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.WHY.splice(+btn.dataset.whyRemove, 1);
+        markDirty();
+        renderWhy();
+      });
+    });
+    const addBtn = document.getElementById('addWhyBtn');
+    if(addBtn) addBtn.addEventListener('click', () => {
+      state.WHY.push({ar:'', en:''});
+      markDirty();
+      renderWhy();
+    });
+  }
+
+  /* ---------------- projects (bilingual + image by index) ---------------- */
+  function renderProjects(){
+    const container = document.getElementById('projectsList');
+    const items = state.PROJECTS || [];
+    container.innerHTML = items.map((p,i) => `
+      <div class="repeat-card">
+        <div class="repeat-card-head"><h3>Project ${i+1}</h3></div>
+        <div class="field">
+          <label>Image</label>
+          <div class="img-field">
+            <img class="img-thumb" id="thumb-proj-${i}" src="${escapeAttr((state.IMAGES.projects||[])[i] || '')}">
+            <label class="img-upload-btn btn btn-outline">Upload New Image<input type="file" accept="image/*" data-proj-image-index="${i}"></label>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Title (Arabic)</label><input data-proj-field="ar.t" data-proj-index="${i}" value="${escapeAttr(p.ar.t)}"></div>
+          <div class="field"><label>Title (English)</label><input data-proj-field="en.t" data-proj-index="${i}" value="${escapeAttr(p.en.t)}"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Subtitle (Arabic)</label><input data-proj-field="ar.s" data-proj-index="${i}" value="${escapeAttr(p.ar.s)}"></div>
+          <div class="field"><label>Subtitle (English)</label><input data-proj-field="en.s" data-proj-index="${i}" value="${escapeAttr(p.en.s)}"></div>
+        </div>
+      </div>`).join('');
+
+    $$('[data-proj-field]', container).forEach(el => {
+      el.addEventListener('input', () => {
+        const idx = +el.dataset.projIndex, [lang, field] = el.dataset.projField.split('.');
+        state.PROJECTS[idx][lang][field] = el.value;
+        markDirty();
+      });
+    });
+    $$('[data-proj-image-index]', container).forEach(el => {
+      el.addEventListener('change', async () => {
+        const file = el.files[0];
+        if(!file) return;
+        const idx = +el.dataset.projImageIndex;
+        try{
+          showToast('Uploading image…');
+          const url = await uploadImage(file);
+          state.IMAGES.projects = state.IMAGES.projects || [];
+          state.IMAGES.projects[idx] = url;
+          document.getElementById('thumb-proj-' + idx).src = url;
+          markDirty();
+          showToast('Image uploaded. Click Save Changes to publish.', 'success');
+        }catch(e){ showToast(e.message, 'error'); }
+        el.value = '';
+      });
+    });
+  }
+
+  /* ---------------- news (bilingual + optional image by index) ---------------- */
+  function renderNews(){
+    const container = document.getElementById('newsList');
+    const items = state.NEWS || [];
+    container.innerHTML = items.map((n,i) => `
+      <div class="repeat-card">
+        <div class="repeat-card-head"><h3>News ${i+1}</h3></div>
+        <div class="field">
+          <label>Image (optional — falls back to a project photo if left empty)</label>
+          <div class="img-field">
+            <img class="img-thumb" id="thumb-news-${i}" src="${escapeAttr(((state.IMAGES.news||[])[i]) || '')}">
+            <label class="img-upload-btn btn btn-outline">Upload New Image<input type="file" accept="image/*" data-news-image-index="${i}"></label>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Headline (Arabic)</label><input data-news-field="ar" data-news-index="${i}" value="${escapeAttr(n.ar)}"></div>
+          <div class="field"><label>Headline (English)</label><input data-news-field="en" data-news-index="${i}" value="${escapeAttr(n.en)}"></div>
+        </div>
+      </div>`).join('');
+
+    $$('[data-news-field]', container).forEach(el => {
+      el.addEventListener('input', () => {
+        state.NEWS[+el.dataset.newsIndex][el.dataset.newsField] = el.value;
+        markDirty();
+      });
+    });
+    $$('[data-news-image-index]', container).forEach(el => {
+      el.addEventListener('change', async () => {
+        const file = el.files[0];
+        if(!file) return;
+        const idx = +el.dataset.newsImageIndex;
+        try{
+          showToast('Uploading image…');
+          const url = await uploadImage(file);
+          state.IMAGES.news = state.IMAGES.news || [];
+          state.IMAGES.news[idx] = url;
+          document.getElementById('thumb-news-' + idx).src = url;
+          markDirty();
+          showToast('Image uploaded. Click Save Changes to publish.', 'success');
+        }catch(e){ showToast(e.message, 'error'); }
+        el.value = '';
+      });
+    });
+  }
+
+  /* ---------------- partners ---------------- */
+  function renderPartners(){
+    const grid = document.getElementById('partnerGrid');
+    const logos = state.IMAGES.partners || [];
+    grid.innerHTML = logos.map((src,i) => `
+      <div class="partner-thumb-wrap">
+        <img src="${escapeAttr(src)}" alt="Partner logo">
+        <button class="partner-remove" data-partner-remove="${i}" title="Remove">✕</button>
+      </div>`).join('');
+    $$('[data-partner-remove]', grid).forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.IMAGES.partners.splice(+btn.dataset.partnerRemove, 1);
+        markDirty();
+        renderPartners();
+      });
+    });
+  }
+  document.getElementById('addPartnerInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    try{
+      showToast('Uploading logo…');
+      const url = await uploadImage(file);
+      state.IMAGES.partners = state.IMAGES.partners || [];
+      state.IMAGES.partners.push(url);
+      markDirty();
+      renderPartners();
+      showToast('Logo added. Click Save Changes to publish.', 'success');
+    }catch(err){ showToast(err.message, 'error'); }
+    e.target.value = '';
+  });
+
+  /* ---------------- navigation ---------------- */
+  $$('#sidebar button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('#sidebar button').forEach(b => b.classList.remove('active'));
+      $$('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-' + btn.dataset.panel).classList.add('active');
+    });
+  });
+
+  window.addEventListener('beforeunload', (e) => {
+    if(savedSnapshot !== null && JSON.stringify(state) !== savedSnapshot){
+      e.preventDefault(); e.returnValue = '';
+    }
+  });
+
+  /* ---------------- boot ---------------- */
+  async function boot(){
+    try{
+      state = await loadConfig();
+      state.IMAGES = state.IMAGES || {};
+      state.CONTACT = state.CONTACT || {};
+      state.SOCIALS = state.SOCIALS || {};
+      state.STATS = state.STATS || [];
+      savedSnapshot = JSON.stringify(state);
+
+      $$('.panel').forEach(p => bindScalarInputs(p));
+      $$('.panel').forEach(p => bindImageInputs(p));
+      updateThumb('IMAGES.logo');
+      updateThumb('IMAGES.logoWhite');
+      updateThumb('IMAGES.hero');
+      updateThumb('IMAGES.about');
+
+      renderStats();
+      renderTextLang('ar');
+      renderTextLang('en');
+      renderServices();
+      renderWhy();
+      renderProjects();
+      renderNews();
+      renderPartners();
+
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      markSaved();
+    }catch(e){
+      showToast(e.message || 'Failed to load dashboard.', 'error');
+      sessionStorage.removeItem('masar_admin_token');
+      token = null;
+      document.getElementById('loginScreen').style.display = 'flex';
+      document.getElementById('dashboard').style.display = 'none';
+    }
+  }
+
+  if(token){ boot(); }
+})();
+</script>
+</body>
+</html>
